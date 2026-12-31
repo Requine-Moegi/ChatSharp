@@ -66,6 +66,14 @@ public sealed class ChatSelection
     public void BeginFrame()
     {
         HandleMouse();
+        // A press on the empty part of a row never hovers a text item, so the
+        // log starts that drag itself. A later press on text records the link.
+        if (!Pressed
+            && ImGui.IsMouseClicked(ImGuiMouseButton.Left)
+            && ImGui.IsWindowHovered()
+            && !Handler.PopupOpen)
+            Press(null, null);
+
         Previous.Clear();
         Previous.AddRange(Current);
         Current.Clear();
@@ -121,7 +129,7 @@ public sealed class ChatSelection
             Clear();
     }
 
-    public void Press(Chunk chunk, Payload? payload)
+    public void Press(Chunk? chunk, Payload? payload)
     {
         Pressed = true;
         Dragging = true;
@@ -217,6 +225,7 @@ public sealed class ChatSelection
 
         if (!Moved)
         {
+            // A plain click clears the selection. A link still opens.
             Clear();
             if (PressChunk != null && PressPayload != null && IsActivatable(PressPayload))
                 Handler.ActivateLeftClick(PressChunk, PressPayload);
