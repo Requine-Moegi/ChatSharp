@@ -327,14 +327,16 @@ public sealed class ChatSelection
 
         foreach (var piece in pieces)
         {
-            var vertical = mouse.Y < piece.Min.Y ? piece.Min.Y - mouse.Y : mouse.Y > piece.Max.Y ? mouse.Y - piece.Max.Y : 0f;
+            // Item rects share an edge with the next line, so the bottom is
+            // exclusive. An inclusive bottom assigned that edge to the line below.
+            var vertical = mouse.Y < piece.Min.Y ? piece.Min.Y - mouse.Y : mouse.Y >= piece.Max.Y ? mouse.Y - piece.Max.Y : 0f;
             if (vertical < nearestDistance || (vertical == nearestDistance && Later(piece, nearest)))
             {
                 nearestDistance = vertical;
                 nearest = piece;
             }
 
-            if (mouse.Y < piece.Min.Y || mouse.Y > piece.Max.Y)
+            if (mouse.Y < piece.Min.Y || mouse.Y >= piece.Max.Y)
                 continue;
 
             var center = (piece.Min.Y + piece.Max.Y) * 0.5f;
@@ -364,7 +366,11 @@ public sealed class ChatSelection
 
         foreach (var piece in pieces)
         {
-            if (piece.Max.Y < line.Min.Y || piece.Min.Y > line.Max.Y)
+            // Touching the next line's top edge is not the same row. Require
+            // the rects to overlap by most of the line height.
+            var overlap = MathF.Min(piece.Max.Y, line.Max.Y) - MathF.Max(piece.Min.Y, line.Min.Y);
+            var lineHeight = MathF.Max(1f, line.Max.Y - line.Min.Y);
+            if (overlap < lineHeight * 0.5f)
                 continue;
 
             if (mouse.X >= piece.Min.X && mouse.X <= piece.Max.X)

@@ -16,6 +16,9 @@ tags:
   - Chat
   - Replacement
 changelog: |-
+  **1.46.5**
+  - Drag selection highlights and copies the chat line under the cursor, including lines above the bottom of the log
+
   **1.46.4**
   - Left-click and drag selects text across multiple chat messages. Ctrl+C and Copy include each selected line, with the timestamp and sender as shown
 
