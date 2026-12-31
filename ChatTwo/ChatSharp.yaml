@@ -16,18 +16,11 @@ tags:
   - Chat
   - Replacement
 changelog: |-
-  **1.46.2**
-  - Report RMT keeps the native chat panels available, can build the report link from the log entry, and writes [Report] lines to dalamud.log
-  - Font pushes are popped even if drawing a chat line fails, and font handles are released on unload
-
-  **1.46.1**
-  - Right-clicking another player can open the game's Report RMT confirmation for that chat line
-  - Right-clicking another player can open Player Search with that name filled in
-
-  **1.46.0**
+  **1.46.3**
   - Achievement and item-obtained lines use the game's yellow channel colors
-  - Right-clicking another player adds Examine and View Search Info to the existing menu
+  - Right-clicking another player adds Examine, View Search Info, and Search for Player to the existing menu
   - Left-click and drag selects chat text. The menu opens on right-click. Ctrl+C copies the selection
+  - Font pushes are popped even if drawing a chat line fails, and font handles are released on unload
 
   **1.45.0**
   - Internal name is now ChatSharp. Settings and message history copy over from ChatTwoVanilla on first load

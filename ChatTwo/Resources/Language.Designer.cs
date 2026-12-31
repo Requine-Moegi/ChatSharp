@@ -1472,30 +1472,6 @@ namespace ChatTwo.Resources {
             }
         }
         
-        internal static string Context_ReportRmt {
-            get {
-                return ResourceManager.GetString("Context_ReportRmt", resourceCulture);
-            }
-        }
-        
-        internal static string Context_ReportError {
-            get {
-                return ResourceManager.GetString("Context_ReportError", resourceCulture);
-            }
-        }
-        
-        internal static string Context_ReportUnavailable {
-            get {
-                return ResourceManager.GetString("Context_ReportUnavailable", resourceCulture);
-            }
-        }
-        
-        internal static string Context_ReportMenuOpen {
-            get {
-                return ResourceManager.GetString("Context_ReportMenuOpen", resourceCulture);
-            }
-        }
-        
         /// <summary>
         ///   Looks up a localized string similar to Try On.
         /// </summary>

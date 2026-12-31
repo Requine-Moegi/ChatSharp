@@ -288,9 +288,7 @@ public sealed class Plugin : IDalamudPlugin
         if (DeferredSaveFrames >= 0 && DeferredSaveFrames-- == 0)
             SaveConfig();
 
-        GameFunctions.Report.Update();
-
-        if (!Config.HideChat || GameFunctions.Report.HoldNativeChat)
+        if (!Config.HideChat)
             return;
 
         foreach (var name in ChatAddonNames)
