@@ -16,6 +16,10 @@ tags:
   - Chat
   - Replacement
 changelog: |-
+  **1.46.1**
+  - Right-clicking another player can open the game's Report RMT confirmation for that chat line
+  - Right-clicking another player can open Player Search with that name filled in
+
   **1.46.0**
   - Achievement and item-obtained lines use the game's yellow channel colors
   - Right-clicking another player adds Examine and View Search Info to the existing menu

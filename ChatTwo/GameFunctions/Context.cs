@@ -95,6 +95,37 @@ public sealed unsafe class Context
         }
     }
 
+    /// <summary>
+    /// Opens the game's player search window with the name field filled in.
+    /// The window reads InfoProxySearch.Name when it opens.
+    /// </summary>
+    public static bool TrySearchForPlayer(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return false;
+
+        try
+        {
+            var proxy = InfoProxySearch.Instance();
+            var agents = AgentModule.Instance();
+            if (proxy == null || agents == null)
+                return false;
+
+            proxy->NameString = name;
+            var agent = agents->GetAgentByInternalId(AgentId.Search);
+            if (agent == null)
+                return false;
+
+            agent->Show();
+            return true;
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Warning(e, "Unable to open player search");
+            return false;
+        }
+    }
+
     private static InfoProxyCommonList.CharacterData SearchInfoTarget;
 
     private static void WriteName(ref InfoProxyCommonList.CharacterData data, string name)

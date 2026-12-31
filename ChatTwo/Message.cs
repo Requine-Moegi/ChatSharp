@@ -35,6 +35,9 @@ public partial class Message
     public Dictionary<Guid, bool> IsVisible { get; } = new();
     public bool LoggedLootColor;
 
+    // RaptureLogModule index from AddMsgSourceEntry. Null for messages loaded from the database.
+    public int? LogMessageIndex { get; set; }
+
     public Message(ulong receiver, ulong contentId, ulong accountId, ChatCode code, List<Chunk> sender, List<Chunk> content, SeString senderSource, SeString contentSource)
     {
         var extraChatChannel = ExtractExtraChatChannel(contentSource);

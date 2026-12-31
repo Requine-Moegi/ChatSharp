@@ -736,6 +736,24 @@
     <data name="Context_ViewSearchInfoError">
         <value>Unable to open search info</value>
     </data>
+    <data name="Context_SearchForPlayer">
+        <value>Search for Player</value>
+    </data>
+    <data name="Context_SearchForPlayerError">
+        <value>Unable to open player search</value>
+    </data>
+    <data name="Context_ReportRmt">
+        <value>Report RMT</value>
+    </data>
+    <data name="Context_ReportError">
+        <value>Unable to report that chat line</value>
+    </data>
+    <data name="Context_ReportUnavailable">
+        <value>The game report function is unavailable</value>
+    </data>
+    <data name="Context_ReportMenuOpen">
+        <value>The game report menu is open</value>
+    </data>
     <data name="ChatType_Debug">
         <value>Debug</value>
     </data>

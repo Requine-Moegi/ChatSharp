@@ -250,6 +250,7 @@ public class MessageManager : IAsyncDisposable
 
             PendingSync.Last().ContentId = contentId;
             PendingSync.Last().AccountId = accountId;
+            PendingSync.Last().LogMessageIndex = messageIndex;
         }
         catch (Exception ex)
         {
@@ -275,6 +276,7 @@ public class MessageManager : IAsyncDisposable
 
         var contentChunks = ChunkUtil.ToChunks(pendingMessage.Content, ChunkSource.Content, chatCode.Type).ToList();
         var message = new Message(CurrentContentId, pendingMessage.ContentId, pendingMessage.AccountId, chatCode, senderChunks, contentChunks, pendingMessage.Sender, pendingMessage.Content);
+        message.LogMessageIndex = pendingMessage.LogMessageIndex;
 
         var isBattle = message.Code.IsBattle();
         var isCraftOrGather = message.Code.IsCraftOrGather();
@@ -361,6 +363,7 @@ public class MessageManager : IAsyncDisposable
     {
         public ulong ContentId; // 0 if unknown
         public ulong AccountId; // 0 if unknown
+        public int? LogMessageIndex;
         public XivChatType LogKind;
         public XivChatRelationKind SourceKind;
         public XivChatRelationKind TargetKind;

@@ -640,6 +640,18 @@ public sealed class PayloadHandler
             if (!GameFunctions.Context.TryViewSearchInfo(chunk.Message!.ContentId, accountId, player.PlayerName, (ushort) world.RowId))
                 WrapperUtil.AddNotification(Language.Context_ViewSearchInfoError, NotificationType.Warning);
         }
+
+        if (!isSelf && ImGui.Selectable(Language.Context_SearchForPlayer))
+        {
+            if (!GameFunctions.Context.TrySearchForPlayer(player.PlayerName))
+                WrapperUtil.AddNotification(Language.Context_SearchForPlayerError, NotificationType.Warning);
+        }
+
+        if (!isSelf && chunk.Message != null && ImGui.Selectable(Language.Context_ReportRmt))
+        {
+            ImGui.CloseCurrentPopup();
+            GameFunctions.Report.TryBegin(chunk.Message, player.PlayerName, (ushort) world.RowId);
+        }
     }
 
     private IPlayerCharacter? FindCharacterForPayload(PlayerPayload payload)
