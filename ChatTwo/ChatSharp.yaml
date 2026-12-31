@@ -16,6 +16,9 @@ tags:
   - Chat
   - Replacement
 changelog: |-
+  **1.46.6**
+  - A drag can start in the empty space beside a chat line, and a plain left-click clears the selection. Right-click still opens the menu
+
   **1.46.5**
   - Drag selection highlights and copies the chat line under the cursor, including lines above the bottom of the log
 
