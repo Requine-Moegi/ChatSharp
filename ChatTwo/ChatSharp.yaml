@@ -16,6 +16,10 @@ tags:
   - Chat
   - Replacement
 changelog: |-
+  **1.46.2**
+  - Report RMT keeps the native chat panels available, can build the report link from the log entry, and writes [Report] lines to dalamud.log
+  - Font pushes are popped even if drawing a chat line fails, and font handles are released on unload
+
   **1.46.1**
   - Right-clicking another player can open the game's Report RMT confirmation for that chat line
   - Right-clicking another player can open Player Search with that name filled in

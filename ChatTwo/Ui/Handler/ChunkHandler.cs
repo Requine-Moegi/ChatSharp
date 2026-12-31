@@ -140,6 +140,8 @@ public class ChunkHandler
         // Vanilla italic is the same Axis handle at the log size. If that atlas entry is still
         // building, leave the regular Axis (or the current font) in place for this frame.
         IDisposable? italicFont = null;
+        try
+        {
         if (text.Italic)
         {
             italicFont = Plugin.FontManager.PushVanillaAxisItalic();
@@ -174,7 +176,11 @@ public class ChunkHandler
             ImGuiUtil.PostPayload(chunk, handler);
         }
 
-        italicFont?.Dispose();
+        }
+        finally
+        {
+            italicFont?.Dispose();
+        }
     }
 
     /// <summary>

@@ -201,6 +201,7 @@ public sealed class Plugin : IDalamudPlugin
         Interface.UiBuilder.Draw -= Draw;
         Framework.Update -= FrameworkUpdate;
         GameFunctions.GameFunctions.SetChatInteractable(true);
+        FontManager?.Dispose();
 
         WindowSystem?.RemoveAllWindows();
         ChatLog?.Dispose();
@@ -289,7 +290,7 @@ public sealed class Plugin : IDalamudPlugin
 
         GameFunctions.Report.Update();
 
-        if (!Config.HideChat)
+        if (!Config.HideChat || GameFunctions.Report.HoldNativeChat)
             return;
 
         foreach (var name in ChatAddonNames)
