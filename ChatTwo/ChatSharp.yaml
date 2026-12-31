@@ -16,6 +16,9 @@ tags:
   - Chat
   - Replacement
 changelog: |-
+  **1.46.4**
+  - Left-click and drag selects text across multiple chat messages. Ctrl+C and Copy include each selected line, with the timestamp and sender as shown
+
   **1.46.3**
   - Achievement and item-obtained lines use the game's yellow channel colors
   - Right-clicking another player adds Examine, View Search Info, and Search for Player to the existing menu
