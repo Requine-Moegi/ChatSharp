@@ -724,6 +724,18 @@
     <data name="Context_Target">
         <value>Target</value>
     </data>
+    <data name="Context_Examine">
+        <value>Examine</value>
+    </data>
+    <data name="Context_ExamineError">
+        <value>Unable to examine that player</value>
+    </data>
+    <data name="Context_ViewSearchInfo">
+        <value>View Search Info</value>
+    </data>
+    <data name="Context_ViewSearchInfoError">
+        <value>Unable to open search info</value>
+    </data>
     <data name="ChatType_Debug">
         <value>Debug</value>
     </data>

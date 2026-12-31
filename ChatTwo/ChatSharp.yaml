@@ -16,6 +16,11 @@ tags:
   - Chat
   - Replacement
 changelog: |-
+  **1.46.0**
+  - Achievement and item-obtained lines use the game's yellow channel colors
+  - Right-clicking another player adds Examine and View Search Info to the existing menu
+  - Left-click and drag selects chat text. The menu opens on right-click. Ctrl+C copies the selection
+
   **1.45.0**
   - Internal name is now ChatSharp. Settings and message history copy over from ChatTwoVanilla on first load
   - IPC is available as ChatSharp.*. The old ChatTwoVanilla.* channels still work

@@ -124,6 +124,8 @@ public sealed unsafe class Chat : IDisposable
         type = ChatTypeExt.Normalize((ushort)type);
         if (type.UsesItemNoticeColor())
             return ItemNoticeColor();
+        if (type.UsesProgressColor())
+            return ProgressColor();
 
         var parent = type.Parent();
         switch (parent)
@@ -151,6 +153,27 @@ public sealed unsafe class Chat : IDisposable
     {
         var fallback = ChatType.LootNotice.DefaultColor() ?? ColourUtil.ComponentsToRgba(255, 255, 176);
         if (!Plugin.GameConfig.TryGet(UiConfigOption.ColorItemNotice, out uint color))
+            return fallback;
+
+        var rgb = color & 0xFFFFFF;
+        if (rgb == 0)
+            return fallback;
+
+        var packed = 0xFFu | (rgb << 8);
+        if (ColourUtil.IsNearWhite(packed))
+            return fallback;
+
+        return packed;
+    }
+
+    /// <summary>
+    /// The achievement / progress swatch. A missing, zero, or white read falls back
+    /// to the vanilla gold so those lines are not painted with Say's white.
+    /// </summary>
+    private uint ProgressColor()
+    {
+        var fallback = ChatType.Progress.DefaultColor() ?? ColourUtil.ComponentsToRgba(255, 222, 115);
+        if (!Plugin.GameConfig.TryGet(UiConfigOption.ColorGrowup, out uint color))
             return fallback;
 
         var rgb = color & 0xFFFFFF;

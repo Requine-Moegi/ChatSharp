@@ -2,9 +2,9 @@
     <PropertyGroup>
         <AssemblyName>ChatSharp</AssemblyName>
         <RootNamespace>ChatTwo</RootNamespace>
-        <Version>1.45.0</Version>
-        <AssemblyVersion>1.45.0.0</AssemblyVersion>
-        <FileVersion>1.45.0.0</FileVersion>
+        <Version>1.46.0</Version>
+        <AssemblyVersion>1.46.0.0</AssemblyVersion>
+        <FileVersion>1.46.0.0</FileVersion>
         <RepoUrl>https://github.com/Requine-Moegi/ChatSharp</RepoUrl>
         <ImplicitUsings>enable</ImplicitUsings>
         <Authors>Moegi</Authors>
