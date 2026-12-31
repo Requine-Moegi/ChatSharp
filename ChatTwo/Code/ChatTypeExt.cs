@@ -114,6 +114,9 @@ public static class ChatTypeExt
     public static bool UsesItemNoticeColor(this ChatType type)
         => Normalize((ushort)type) == ChatType.LootNotice;
 
+    public static bool UsesProgressColor(this ChatType type)
+        => Normalize((ushort)type) == ChatType.Progress;
+
     public static bool IsPlayerChannel(this ChatType type) => Normalize((ushort)type) switch
     {
         ChatType.Say or ChatType.Shout or ChatType.TellOutgoing or ChatType.TellIncoming
@@ -448,6 +451,9 @@ public static class ChatTypeExt
         // "You obtain …" is a loot notice. It has no color payload of its own;
         // the log paints it with this swatch. Leaving it unmapped read ColorSay.
         ChatType.LootNotice => UiConfigOption.ColorItemNotice,
+        // Achievements ("You earn the achievement …") use the progress swatch.
+        // Leaving this unmapped read ColorSay and painted them white.
+        ChatType.Progress => UiConfigOption.ColorGrowup,
         ChatType.FreeCompanyAnnouncement => UiConfigOption.ColorFCAnnounce,
         ChatType.PvpTeamAnnouncement => UiConfigOption.ColorPvPGroupAnnounce,
         ChatType.PvpTeam => UiConfigOption.ColorPvPGroup,

@@ -201,6 +201,7 @@ public sealed class Plugin : IDalamudPlugin
         Interface.UiBuilder.Draw -= Draw;
         Framework.Update -= FrameworkUpdate;
         GameFunctions.GameFunctions.SetChatInteractable(true);
+        FontManager?.Dispose();
 
         WindowSystem?.RemoveAllWindows();
         ChatLog?.Dispose();

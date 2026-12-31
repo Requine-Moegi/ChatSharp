@@ -796,11 +796,21 @@ public partial class ChatLog : Window, IChatWindow
             int? lastMessageHash = null;
             var sameCount = 0;
 
+            handler.Selection.BeginFrame();
+
             var maxLines = Plugin.Config.MaxLinesToRender;
             var startLine = messages.Count > maxLines ? messages.Count - maxLines : 0;
             for (var i = startLine; i < messages.Count; i++)
             {
                 var message = messages[i];
+                var selectionPrefix = "";
+                if (tab.DisplayTimestamp)
+                {
+                    var stamp = message.Date.ToLocalTime().ToString("t", !Plugin.Config.Use24HourClock ? null : CultureInfo.CreateSpecificCulture("de-DE"));
+                    selectionPrefix = isTable ? stamp + " " : $"[{stamp}] ";
+                }
+
+                handler.Selection.Remember(message, selectionPrefix);
                 if (reset)
                 {
                     message.Height[tab.Identifier] = null;
@@ -891,6 +901,8 @@ public partial class ChatLog : Window, IChatWindow
                     }
                 }
 
+                handler.Selection.BeginMessage(message);
+
                 if (tab.DisplayTimestamp)
                 {
                     var localTime = message.Date.ToLocalTime();
@@ -902,6 +914,7 @@ public partial class ChatLog : Window, IChatWindow
                             lastTimestamp = timestamp;
                             VanillaText.DrawEdge(ImGui.GetCursorScreenPos(), timestamp);
                             ImGui.TextUnformatted(timestamp);
+                            handler.Selection.NoteDrawnText(timestamp);
 
                             // We use an IsItemHovered() check here instead of
                             // just calling Tooltip() to avoid computing the
@@ -919,7 +932,7 @@ public partial class ChatLog : Window, IChatWindow
                     }
                     else
                     {
-                        InputHandler.ChunkHandler.DrawChunk(new TextChunk(ChunkSource.None, null, $"[{timestamp}] ") { Foreground = 0xFFFFFFFF, Color = ColourUtil.RgbaToVector4(0xFFFFFFFF)});
+                        InputHandler.ChunkHandler.DrawChunk(new TextChunk(ChunkSource.None, null, $"[{timestamp}] ") { Foreground = 0xFFFFFFFF, Color = ColourUtil.RgbaToVector4(0xFFFFFFFF)}, true, handler);
                         ImGui.SameLine();
                     }
                 }
@@ -945,6 +958,7 @@ public partial class ChatLog : Window, IChatWindow
             }
 
             SnapContentEnd();
+            handler.Selection.EndFrame();
         }
         catch (ApplicationException)
         {

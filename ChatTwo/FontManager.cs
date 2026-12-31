@@ -8,7 +8,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace ChatTwo;
 
-public class FontManager
+public class FontManager : IDisposable
 {
     public IFontHandle Axis = null!;
     public IFontHandle AxisItalic = null!;
@@ -286,12 +286,80 @@ public class FontManager
             return NopDispose.Instance;
         }
 
-        var pushed = handle.Push();
+        IDisposable pushed;
+        try
+        {
+            pushed = handle.Push();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Warning(ex, "Font push failed; keeping the current font");
+            return NopDispose.Instance;
+        }
+
+        // Dalamud's Push still puts a font on the ImGui stack when the lock fails.
+        // A null font pointer is what crashes SetCurrentFont, so pop it immediately.
+        if (FontPointerMissing())
+        {
+            Plugin.Log.Warning("Font push produced a null font pointer; popping it");
+            SafePop(pushed);
+            return NopDispose.Instance;
+        }
+
         var drawn = ImGui.GetFontSize();
         var match = FontMatches(handle) ? source : "pushed, but the active font pointer differs";
         if (recordLog)
             Remember(settingPx, handlePx, true, handle.LoadException?.Message, true, drawn, scale, match);
-        return pushed;
+        return new SafePopDispose(pushed);
+    }
+
+    public void Dispose()
+    {
+        DisposeHandle(Axis);
+        DisposeHandle(AxisItalic);
+        DisposeHandle(FontAwesome);
+        DisposeHandle(_vanillaAxis);
+        DisposeHandle(_vanillaAxisItalic);
+        foreach (var entry in _fixedAxis.Values)
+            DisposeHandle(entry.Handle);
+        _fixedAxis.Clear();
+        Axis = null!;
+        AxisItalic = null!;
+        FontAwesome = null!;
+        _vanillaAxis = null;
+        _vanillaAxisItalic = null;
+    }
+
+    private static void DisposeHandle(IFontHandle? handle)
+    {
+        if (handle == null)
+            return;
+
+        try
+        {
+            handle.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Warning(ex, "Font handle dispose failed");
+        }
+    }
+
+    private static void SafePop(IDisposable pushed)
+    {
+        try
+        {
+            pushed.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Warning(ex, "Font pop failed");
+        }
+    }
+
+    private sealed class SafePopDispose(IDisposable inner) : IDisposable
+    {
+        public void Dispose() => SafePop(inner);
     }
 
     private void Remember(float settingPx, float handlePx, bool ready, string? error, bool pushed, float drawn, float scale, string source)
@@ -305,6 +373,8 @@ public class FontManager
         _loggedLine = line;
         Plugin.Log.Information(line);
     }
+
+    private static unsafe bool FontPointerMissing() => ImGui.GetFont().Handle == null;
 
     private static unsafe bool FontMatches(IFontHandle handle)
     {

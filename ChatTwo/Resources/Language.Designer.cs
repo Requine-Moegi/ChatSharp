@@ -1436,6 +1436,42 @@ namespace ChatTwo.Resources {
             }
         }
         
+        internal static string Context_Examine {
+            get {
+                return ResourceManager.GetString("Context_Examine", resourceCulture);
+            }
+        }
+        
+        internal static string Context_ExamineError {
+            get {
+                return ResourceManager.GetString("Context_ExamineError", resourceCulture);
+            }
+        }
+        
+        internal static string Context_ViewSearchInfo {
+            get {
+                return ResourceManager.GetString("Context_ViewSearchInfo", resourceCulture);
+            }
+        }
+        
+        internal static string Context_ViewSearchInfoError {
+            get {
+                return ResourceManager.GetString("Context_ViewSearchInfoError", resourceCulture);
+            }
+        }
+        
+        internal static string Context_SearchForPlayer {
+            get {
+                return ResourceManager.GetString("Context_SearchForPlayer", resourceCulture);
+            }
+        }
+        
+        internal static string Context_SearchForPlayerError {
+            get {
+                return ResourceManager.GetString("Context_SearchForPlayerError", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Try On.
         /// </summary>

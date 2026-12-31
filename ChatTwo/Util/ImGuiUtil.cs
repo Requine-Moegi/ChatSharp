@@ -27,13 +27,6 @@ public static class ImGuiUtil
         Plugin = plugin;
     }
 
-    private static readonly ImGuiMouseButton[] Buttons =
-    [
-        ImGuiMouseButton.Left,
-        ImGuiMouseButton.Middle,
-        ImGuiMouseButton.Right
-    ];
-
     private static Payload? Hovered;
     private static Payload? LastLink;
     private static readonly List<(Vector2, Vector2)> PayloadBounds = [];
@@ -55,9 +48,13 @@ public static class ImGuiUtil
         if (handler == null)
             return;
 
-        foreach (var button in Buttons)
-            if (ImGui.IsItemClicked(button))
-                handler.Click(chunk, payload, button);
+        // Left press starts a text selection. A click that does not drag still
+        // activates links on release. The context menu stays on right-click.
+        if (ImGui.IsItemHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+            handler.Selection.Press(chunk, payload);
+
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+            handler.Click(chunk, payload, ImGuiMouseButton.Right);
     }
 
     /// <summary>
@@ -81,6 +78,7 @@ public static class ImGuiUtil
 
             VanillaText.DrawEdge(oldPos, text, textEnd);
             ImGuiNative.TextUnformatted(text, textEnd);
+            handler?.Selection.NoteDrawnText(Encoding.UTF8.GetString(text, (int) (textEnd - text)));
             PostPayload(chunk, handler);
 
             if (!ReferenceEquals(LastLink, chunk.Link))

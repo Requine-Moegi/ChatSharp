@@ -30,6 +30,10 @@ public sealed class PayloadHandler
     private InputHandler InputHandler { get; }
     private (Chunk, Payload?)? Popup { get; set; }
 
+    public ChatSelection Selection { get; }
+
+    public bool PopupOpen => Popup != null;
+
     public bool HandleTooltips;
     public uint HoveredItem;
     public uint HoverCounter;
@@ -41,6 +45,7 @@ public sealed class PayloadHandler
     {
         InputHandler = inputHandler;
         PopupId += inputHandler.InputHandlerId;
+        Selection = new ChatSelection(this);
     }
 
     public void Draw()
@@ -71,6 +76,9 @@ public sealed class PayloadHandler
         }
 
         using var id = ImRaii.PushId(PopupId);
+        if (Selection.HasSelection && ImGui.Selectable(Language.Context_Copy))
+            Selection.CopySelection();
+
         var drawn = false;
         switch (payload)
         {
@@ -374,7 +382,6 @@ public sealed class PayloadHandler
                 WrapperUtil.TryOpenUri(uri.Uri);
                 break;
             default:
-                RightClickPayload(chunk, payload);
                 break;
         }
     }
@@ -405,6 +412,11 @@ public sealed class PayloadHandler
         {
             Plugin.Log.Error(ex, "Error executing DalamudLinkPayload handler");
         }
+    }
+
+    public void ActivateLeftClick(Chunk chunk, Payload payload)
+    {
+        LeftClickPayload(chunk, payload);
     }
 
     private void RightClickPayload(Chunk chunk, Payload? payload)
@@ -612,6 +624,28 @@ public sealed class PayloadHandler
         if (validContentId && ImGui.Selectable(Language.Context_AdventurerPlate))
             if (!GameFunctions.GameFunctions.TryOpenAdventurerPlate(chunk.Message!.ContentId))
                 WrapperUtil.AddNotification(Language.Context_AdventurerPlateError, NotificationType.Warning);
+
+        // Vanilla chat also offers Examine and View Search Info. The entries above
+        // already cover tell, party, friends, blacklist, mute, and the adventurer plate.
+        var nearby = FindCharacterForPayload(player);
+        var localId = Plugin.PlayerState.ContentId;
+        var isSelf = chunk.Message?.ContentId is ulong senderId && senderId != 0 && senderId == localId;
+        if (!isSelf && nearby != null && ImGui.Selectable(Language.Context_Examine))
+            if (!GameFunctions.Context.TryExamine(nearby.EntityId))
+                WrapperUtil.AddNotification(Language.Context_ExamineError, NotificationType.Warning);
+
+        if (!isSelf && validContentId && ImGui.Selectable(Language.Context_ViewSearchInfo))
+        {
+            var accountId = chunk.Message?.AccountId ?? 0;
+            if (!GameFunctions.Context.TryViewSearchInfo(chunk.Message!.ContentId, accountId, player.PlayerName, (ushort) world.RowId))
+                WrapperUtil.AddNotification(Language.Context_ViewSearchInfoError, NotificationType.Warning);
+        }
+
+        if (!isSelf && ImGui.Selectable(Language.Context_SearchForPlayer))
+        {
+            if (!GameFunctions.Context.TrySearchForPlayer(player.PlayerName))
+                WrapperUtil.AddNotification(Language.Context_SearchForPlayerError, NotificationType.Warning);
+        }
     }
 
     private IPlayerCharacter? FindCharacterForPayload(PlayerPayload payload)

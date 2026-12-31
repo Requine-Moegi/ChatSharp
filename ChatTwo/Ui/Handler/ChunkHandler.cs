@@ -113,8 +113,14 @@ public class ChunkHandler
         // and the style color left in place is white.
         if (obtain && (color == null || ColourUtil.IsNearWhite(color.Value)))
             color = LootYellow();
-        else if (color == null && type != null)
-            color = VanillaGameLook.ResolveChannelColor(type.Value);
+        else if (type is ChatType channelType && (color == null || (!channelType.IsPlayerChannel() && ColourUtil.IsNearWhite(color.Value))))
+        {
+            // System lines, including achievements, often carry no color or a white
+            // foreground. Use the channel color unless that color is itself white.
+            var channel = VanillaGameLook.ResolveChannelColor(channelType);
+            if (color == null || (channel != null && !ColourUtil.IsNearWhite(channel.Value)))
+                color = channel;
+        }
 
         if (obtain && chunk.Message is { LoggedLootColor: false } message)
         {
@@ -134,6 +140,8 @@ public class ChunkHandler
         // Vanilla italic is the same Axis handle at the log size. If that atlas entry is still
         // building, leave the regular Axis (or the current font) in place for this frame.
         IDisposable? italicFont = null;
+        try
+        {
         if (text.Italic)
         {
             italicFont = Plugin.FontManager.PushVanillaAxisItalic();
@@ -164,10 +172,15 @@ public class ChunkHandler
         {
             VanillaText.DrawEdge(ImGui.GetCursorScreenPos(), content);
             ImGui.TextUnformatted(content);
+            handler?.Selection.NoteDrawnText(content);
             ImGuiUtil.PostPayload(chunk, handler);
         }
 
-        italicFont?.Dispose();
+        }
+        finally
+        {
+            italicFont?.Dispose();
+        }
     }
 
     /// <summary>
