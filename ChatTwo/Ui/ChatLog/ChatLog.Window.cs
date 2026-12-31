@@ -586,7 +586,7 @@ public partial class ChatLog : Window, IChatWindow
         using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, Vector2.Zero))
             DrawMessages(tab, handler, false);
 
-        StickToBottom(tab, switchedTab);
+        StickToBottom(tab, switchedTab, handler.Selection.IsDragging);
         handler.Draw();
     }
 
@@ -619,7 +619,7 @@ public partial class ChatLog : Window, IChatWindow
             using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, oldItemSpacing))
             using (ImRaii.PushStyle(ImGuiStyleVar.CellPadding, oldCellPadding))
             {
-                StickToBottom(tab, switchedTab);
+                StickToBottom(tab, switchedTab, handler.Selection.IsDragging);
                 handler.Draw();
             }
         }
@@ -650,7 +650,7 @@ public partial class ChatLog : Window, IChatWindow
     /// SetScrollHereY is not used: at Dalamud scale 1.5 its rounded target and
     /// the truncated max disagree, and the view shakes.
     /// </summary>
-    private void StickToBottom(Tab tab, bool switchedTab)
+    private void StickToBottom(Tab tab, bool switchedTab, bool selecting)
     {
         var id = tab.Identifier;
         var maxY = ImGui.GetScrollMaxY();
@@ -688,7 +688,7 @@ public partial class ChatLog : Window, IChatWindow
             restoreLeft = follow ? 0 : 12;
         }
 
-        if (scrollingUp)
+        if (scrollingUp || selecting)
         {
             follow = false;
             pinLeft = 0;
@@ -800,6 +800,9 @@ public partial class ChatLog : Window, IChatWindow
 
             var maxLines = Plugin.Config.MaxLinesToRender;
             var startLine = messages.Count > maxLines ? messages.Count - maxLines : 0;
+            // Record every line before drawing so a highlight can span messages
+            // that have not been drawn yet this frame.
+            var prefixStamp = string.Empty;
             for (var i = startLine; i < messages.Count; i++)
             {
                 var message = messages[i];
@@ -807,10 +810,21 @@ public partial class ChatLog : Window, IChatWindow
                 if (tab.DisplayTimestamp)
                 {
                     var stamp = message.Date.ToLocalTime().ToString("t", !Plugin.Config.Use24HourClock ? null : CultureInfo.CreateSpecificCulture("de-DE"));
-                    selectionPrefix = isTable ? stamp + " " : $"[{stamp}] ";
+                    if (isTable && Plugin.Config.HideSameTimestamps && stamp == prefixStamp)
+                        selectionPrefix = "";
+                    else
+                    {
+                        prefixStamp = stamp;
+                        selectionPrefix = isTable ? stamp + " " : $"[{stamp}] ";
+                    }
                 }
 
                 handler.Selection.Remember(message, selectionPrefix);
+            }
+
+            for (var i = startLine; i < messages.Count; i++)
+            {
+                var message = messages[i];
                 if (reset)
                 {
                     message.Height[tab.Identifier] = null;
@@ -912,6 +926,7 @@ public partial class ChatLog : Window, IChatWindow
                         if (!Plugin.Config.HideSameTimestamps || timestamp != lastTimestamp)
                         {
                             lastTimestamp = timestamp;
+                            handler.Selection.SetDisplayedPrefix(message, timestamp + " ");
                             VanillaText.DrawEdge(ImGui.GetCursorScreenPos(), timestamp);
                             ImGui.TextUnformatted(timestamp);
                             handler.Selection.NoteDrawnText(timestamp);
@@ -928,10 +943,12 @@ public partial class ChatLog : Window, IChatWindow
                             // Avoids rendering issues caused by emojis in
                             // message content.
                             ImGui.TextUnformatted("");
+                            handler.Selection.SetDisplayedPrefix(message, "");
                         }
                     }
                     else
                     {
+                        handler.Selection.SetDisplayedPrefix(message, $"[{timestamp}] ");
                         InputHandler.ChunkHandler.DrawChunk(new TextChunk(ChunkSource.None, null, $"[{timestamp}] ") { Foreground = 0xFFFFFFFF, Color = ColourUtil.RgbaToVector4(0xFFFFFFFF)}, true, handler);
                         ImGui.SameLine();
                     }

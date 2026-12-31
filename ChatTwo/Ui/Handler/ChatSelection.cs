@@ -34,10 +34,14 @@ public sealed class ChatSelection
     private Chunk? PressChunk;
     private Payload? PressPayload;
 
-    private Guid? AnchorId;
+    // Anchor and focus are (message index in Order, character offset).
+    // The ids keep that pair attached to the same lines when the log grows.
+    private int AnchorMessage = -1;
     private int AnchorIndex;
-    private Guid? CaretId;
+    private int CaretMessage = -1;
     private int CaretIndex;
+    private Guid? AnchorId;
+    private Guid? CaretId;
 
     public ChatSelection(PayloadHandler handler)
     {
@@ -50,9 +54,14 @@ public sealed class ChatSelection
         {
             if (AnchorId == null || CaretId == null)
                 return false;
-            return AnchorId != CaretId || AnchorIndex != CaretIndex;
+            ResolveIndices();
+            if (AnchorMessage < 0 || CaretMessage < 0)
+                return AnchorId != CaretId || AnchorIndex != CaretIndex;
+            return AnchorMessage != CaretMessage || AnchorIndex != CaretIndex;
         }
     }
+
+    public bool IsDragging => Dragging;
 
     public void BeginFrame()
     {
@@ -68,6 +77,13 @@ public sealed class ChatSelection
     {
         Order.Add(message);
         Texts[message.Id] = prefix + Body(message);
+    }
+
+    public void SetDisplayedPrefix(Message message, string prefix)
+    {
+        Texts[message.Id] = prefix + Body(message);
+        if (Building?.Id == message.Id && BuildingCursor == 0)
+            BuildingText = Texts[message.Id];
     }
 
     public void BeginMessage(Message message)
@@ -115,27 +131,17 @@ public sealed class ChatSelection
         PressPayload = payload;
 
         if (Hit(Previous, ImGui.GetMousePos()) is { } hit)
-        {
-            AnchorId = hit.MessageId;
-            AnchorIndex = hit.Index;
-            CaretId = hit.MessageId;
-            CaretIndex = hit.Index;
-        }
+            SetAnchor(hit);
     }
 
     public string SelectedText()
     {
-        if (!HasSelection || AnchorId == null || CaretId == null)
+        if (!HasSelection)
             return string.Empty;
 
-        var (startId, startIndex, endId, endIndex) = Normalized();
-        var startAt = Order.FindIndex(message => message.Id == startId);
-        var endAt = Order.FindIndex(message => message.Id == endId);
-        if (startAt < 0 || endAt < 0)
+        var (startAt, startIndex, endAt, endIndex) = Normalized();
+        if (startAt < 0 || endAt < 0 || startAt >= Order.Count || endAt >= Order.Count)
             return string.Empty;
-
-        if (startAt > endAt)
-            (startAt, endAt) = (endAt, startAt);
 
         var builder = new StringBuilder();
         for (var i = startAt; i <= endAt; i++)
@@ -167,6 +173,8 @@ public sealed class ChatSelection
 
     public void Clear()
     {
+        AnchorMessage = -1;
+        CaretMessage = -1;
         AnchorId = null;
         CaretId = null;
         AnchorIndex = 0;
@@ -182,11 +190,21 @@ public sealed class ChatSelection
         if (Vector2.Distance(mouse, PressPos) > 3f)
             Moved = true;
 
+        AutoScroll(mouse);
+
         if (Hit(Previous, mouse) is { } hit)
-        {
-            CaretId = hit.MessageId;
-            CaretIndex = hit.Index;
-        }
+            SetCaret(hit);
+    }
+
+    private void AutoScroll(Vector2 mouse)
+    {
+        var top = ImGui.GetWindowPos().Y;
+        var bottom = top + ImGui.GetWindowSize().Y;
+        var step = ImGui.GetTextLineHeightWithSpacing();
+        if (mouse.Y < top)
+            ImGui.SetScrollY(MathF.Max(0f, ImGui.GetScrollY() - step));
+        else if (mouse.Y > bottom)
+            ImGui.SetScrollY(MathF.Min(ImGui.GetScrollMaxY(), ImGui.GetScrollY() + step));
     }
 
     private void HandleRelease()
@@ -219,18 +237,19 @@ public sealed class ChatSelection
 
     private void DrawHighlight(Guid messageId, int start, string text, Vector2 min)
     {
-        if (!HasSelection || AnchorId == null || CaretId == null)
+        if (!HasSelection)
             return;
 
-        var (startId, startIndex, endId, endIndex) = Normalized();
-        if (!Covers(messageId, start, start + text.Length, startId, startIndex, endId, endIndex))
+        var (startAt, startIndex, endAt, endIndex) = Normalized();
+        if (!Covers(messageId, start, start + text.Length, startAt, startIndex, endAt, endIndex))
             return;
 
+        var messageAt = IndexOf(messageId);
         var from = 0;
         var to = text.Length;
-        if (messageId == startId)
+        if (messageAt == startAt)
             from = Math.Clamp(startIndex - start, 0, text.Length);
-        if (messageId == endId)
+        if (messageAt == endAt)
             to = Math.Clamp(endIndex - start, 0, text.Length);
         if (to <= from)
             return;
@@ -241,15 +260,11 @@ public sealed class ChatSelection
         ImGui.GetWindowDrawList().AddRectFilled(new Vector2(x0, min.Y), new Vector2(x1, y1), 0x663D7EA6);
     }
 
-    private bool Covers(Guid messageId, int pieceStart, int pieceEnd, Guid startId, int startIndex, Guid endId, int endIndex)
+    private bool Covers(Guid messageId, int pieceStart, int pieceEnd, int startAt, int startIndex, int endAt, int endIndex)
     {
-        var messageAt = Order.FindIndex(message => message.Id == messageId);
-        var startAt = Order.FindIndex(message => message.Id == startId);
-        var endAt = Order.FindIndex(message => message.Id == endId);
+        var messageAt = IndexOf(messageId);
         if (messageAt < 0 || startAt < 0 || endAt < 0)
             return false;
-        if (startAt > endAt)
-            (startAt, endAt) = (endAt, startAt);
         if (messageAt < startAt || messageAt > endAt)
             return false;
         if (messageAt > startAt && messageAt < endAt)
@@ -262,58 +277,121 @@ public sealed class ChatSelection
         return pieceEnd > from && pieceStart < to;
     }
 
-    private (Guid StartId, int StartIndex, Guid EndId, int EndIndex) Normalized()
+    private (int StartMessage, int StartIndex, int EndMessage, int EndIndex) Normalized()
     {
-        var startId = AnchorId!.Value;
-        var endId = CaretId!.Value;
+        ResolveIndices();
+        var startAt = AnchorMessage;
+        var endAt = CaretMessage;
         var startIndex = AnchorIndex;
         var endIndex = CaretIndex;
-        var startAt = Order.FindIndex(message => message.Id == startId);
-        var endAt = Order.FindIndex(message => message.Id == endId);
         if (endAt < startAt || (endAt == startAt && endIndex < startIndex))
-            return (endId, endIndex, startId, startIndex);
-        return (startId, startIndex, endId, endIndex);
+            return (endAt, endIndex, startAt, startIndex);
+        return (startAt, startIndex, endAt, endIndex);
     }
+
+    private void SetAnchor(HitResult hit)
+    {
+        AnchorId = hit.MessageId;
+        AnchorIndex = hit.Index;
+        CaretId = hit.MessageId;
+        CaretIndex = hit.Index;
+        AnchorMessage = IndexOf(hit.MessageId);
+        CaretMessage = AnchorMessage;
+    }
+
+    private void SetCaret(HitResult hit)
+    {
+        CaretId = hit.MessageId;
+        CaretIndex = hit.Index;
+        CaretMessage = IndexOf(hit.MessageId);
+    }
+
+    private void ResolveIndices()
+    {
+        if (AnchorId is { } anchor)
+            AnchorMessage = IndexOf(anchor);
+        if (CaretId is { } caret)
+            CaretMessage = IndexOf(caret);
+    }
+
+    private int IndexOf(Guid messageId) => Order.FindIndex(message => message.Id == messageId);
 
     private static HitResult? Hit(List<Piece> pieces, Vector2 mouse)
     {
-        Piece? best = null;
-        var bestDistance = float.MaxValue;
+        // Test every drawn line. When two rows overlap, the row whose center
+        // is closer to the pointer wins, and a tie goes to the later message.
+        Piece? band = null;
+        var bandScore = float.MaxValue;
+        Piece? nearest = null;
+        var nearestDistance = float.MaxValue;
+
         foreach (var piece in pieces)
         {
-            if (mouse.Y < piece.Min.Y - 2f || mouse.Y > piece.Max.Y + 2f)
+            var vertical = mouse.Y < piece.Min.Y ? piece.Min.Y - mouse.Y : mouse.Y > piece.Max.Y ? mouse.Y - piece.Max.Y : 0f;
+            if (vertical < nearestDistance || (vertical == nearestDistance && Later(piece, nearest)))
+            {
+                nearestDistance = vertical;
+                nearest = piece;
+            }
+
+            if (mouse.Y < piece.Min.Y || mouse.Y > piece.Max.Y)
                 continue;
-            if (mouse.X >= piece.Min.X && mouse.X <= piece.Max.X)
-                return new HitResult(piece.MessageId, piece.Start + IndexAt(piece.Text, mouse.X - piece.Min.X));
 
-            var distance = mouse.X < piece.Min.X ? piece.Min.X - mouse.X : mouse.X - piece.Max.X;
-            if (distance < bestDistance)
+            var center = (piece.Min.Y + piece.Max.Y) * 0.5f;
+            var score = MathF.Abs(mouse.Y - center);
+            if (score < bandScore || (score == bandScore && Later(piece, band)))
             {
-                bestDistance = distance;
-                best = piece;
+                bandScore = score;
+                band = piece;
             }
         }
 
-        if (best == null)
-        {
-            // Above the first line or below the last: snap to the nearest piece vertically.
-            foreach (var piece in pieces)
-            {
-                var distance = mouse.Y < piece.Min.Y ? piece.Min.Y - mouse.Y : mouse.Y - piece.Max.Y;
-                if (distance < bestDistance)
-                {
-                    bestDistance = distance;
-                    best = piece;
-                }
-            }
-        }
+        if (band is { } line)
+            return HitOnLine(pieces, line, mouse);
 
-        if (best is not { } nearest)
+        if (nearest is not { } fallback)
             return null;
 
-        var index = mouse.X <= nearest.Min.X ? 0 : nearest.Text.Length;
-        return new HitResult(nearest.MessageId, nearest.Start + index);
+        var index = mouse.X <= fallback.Min.X ? 0 : fallback.Text.Length;
+        return new HitResult(fallback.MessageId, fallback.Start + index);
     }
+
+    private static HitResult HitOnLine(List<Piece> pieces, Piece line, Vector2 mouse)
+    {
+        Piece? inside = null;
+        Piece? closest = null;
+        var closestDistance = float.MaxValue;
+
+        foreach (var piece in pieces)
+        {
+            if (piece.Max.Y < line.Min.Y || piece.Min.Y > line.Max.Y)
+                continue;
+
+            if (mouse.X >= piece.Min.X && mouse.X <= piece.Max.X)
+            {
+                if (inside == null || Later(piece, inside))
+                    inside = piece;
+                continue;
+            }
+
+            var distance = mouse.X < piece.Min.X ? piece.Min.X - mouse.X : mouse.X - piece.Max.X;
+            if (distance < closestDistance || (distance == closestDistance && Later(piece, closest)))
+            {
+                closestDistance = distance;
+                closest = piece;
+            }
+        }
+
+        var chosen = inside ?? closest ?? line;
+        if (mouse.X >= chosen.Min.X && mouse.X <= chosen.Max.X)
+            return new HitResult(chosen.MessageId, chosen.Start + IndexAt(chosen.Text, mouse.X - chosen.Min.X));
+
+        var index = mouse.X <= chosen.Min.X ? 0 : chosen.Text.Length;
+        return new HitResult(chosen.MessageId, chosen.Start + index);
+    }
+
+    private static bool Later(Piece piece, Piece? other) =>
+        other is not { } previous || piece.Min.Y > previous.Min.Y || (piece.Min.Y == previous.Min.Y && piece.Min.X >= previous.Min.X);
 
     private static int IndexAt(string text, float x)
     {
